@@ -1,11 +1,12 @@
 package dev.harlik.impl.batch;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.harlik.api.scissors.Region;
 import dev.harlik.api.scissors.Scissors;
 import dev.harlik.impl.buffer.VertexFormat;
@@ -49,7 +50,9 @@ public class RenderBatch {
     public void draw(RenderPass pass, GpuBufferSlice vertices, List<Entry> runEntries, FrameUniforms uniforms) {
         if (runEntries.isEmpty()) return;
 
-        pass.setPipeline(pipeline);
+        CompiledRenderPipeline compiled = SpellPipelines.compiled(pipeline, pass.activeSubpass());
+        if (compiled == null) return; // shaders failed to compile, already logged
+        pass.setPipeline(compiled);
         pass.setUniform(SpellPipelines.PROJECTION_BLOCK, uniforms.projection());
         if (bindings != null) bindings.accept(pass, uniforms);
         pass.setVertexBuffer(0, vertices);
@@ -73,7 +76,7 @@ public class RenderBatch {
         if (sampler != null) {
             GpuTextureView view = TextureCache.INSTANCE.view(textureId);
             if (view == null) return; // texture failed to load
-            pass.bindTexture(sampler, view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            pass.setUniform(sampler, view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
         }
         pass.draw(vertexCount, 1, firstVertex, 0);
     }

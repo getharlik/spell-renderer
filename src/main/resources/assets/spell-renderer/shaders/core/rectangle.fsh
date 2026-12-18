@@ -1,12 +1,13 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-in vec2 vSize;
-in vec4 vColor;
-in vec4 vRadius;
-in float vSmooth;
-in vec2 vUV;
+layout(location = 0) in vec2 vSize;
+layout(location = 1) in vec4 vColor;
+layout(location = 2) in vec4 vRadius;
+layout(location = 3) in float vSmooth;
+layout(location = 4) in vec2 vUV;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 float squircleSDF(vec2 p, vec2 halfSize, float r, float s) {
     float ext = r * (1.0 + s);

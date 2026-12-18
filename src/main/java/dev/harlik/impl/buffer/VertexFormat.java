@@ -1,6 +1,6 @@
 package dev.harlik.impl.buffer;
 
-import com.mojang.blaze3d.GpuFormat;
+import com.mojang.renderpearl.api.GpuFormat;
 import java.util.LinkedHashMap;
 
 public record VertexFormat(LinkedHashMap<String, Integer> attributes) {

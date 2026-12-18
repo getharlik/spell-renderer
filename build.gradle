@@ -42,7 +42,7 @@ tasks.withType(JavaCompile).configureEach {
 java {
 	withSourcesJar()
 
-	// Minecraft 26.2 runs on Java 25, newer javac versions break lombok
+	// Minecraft 26.4 runs on Java 25, newer javac versions break lombok
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(25)
 	}

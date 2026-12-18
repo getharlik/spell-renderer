@@ -1,22 +1,29 @@
 package dev.harlik.impl.gpu;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BindGroupLayout;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.PipelineCache;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.BlendFactor;
-import com.mojang.blaze3d.shaders.ShaderSource;
-import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.pipeline.UniformType;
 import dev.harlik.SpellRenderer;
 import dev.harlik.impl.buffer.VertexFormat;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 
@@ -43,17 +50,17 @@ public final class SpellPipelines {
             .withUniform(PROJECTION_BLOCK, UniformType.UNIFORM_BUFFER)
             .build();
     private static final BindGroupLayout TEXTURE_LAYOUT = BindGroupLayout.builder()
-            .withSampler(TEXTURE_SAMPLER)
+            .withUniform(TEXTURE_SAMPLER, UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
     private static final BindGroupLayout ATLAS_LAYOUT = BindGroupLayout.builder()
-            .withSampler(ATLAS_SAMPLER)
+            .withUniform(ATLAS_SAMPLER, UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
     private static final BindGroupLayout GLASS_LAYOUT = BindGroupLayout.builder()
-            .withSampler(BACKGROUND_SAMPLER)
+            .withUniform(BACKGROUND_SAMPLER, UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform(GLASS_BLOCK, UniformType.UNIFORM_BUFFER)
             .build();
     private static final BindGroupLayout KAWASE_LAYOUT = BindGroupLayout.builder()
-            .withSampler(SOURCE_SAMPLER)
+            .withUniform(SOURCE_SAMPLER, UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform(KAWASE_BLOCK, UniformType.UNIFORM_BUFFER)
             .build();
 
@@ -105,7 +112,7 @@ public final class SpellPipelines {
             .withVertexShader(id("core/blur"))
             .withFragmentShader(id("core/kawase_down"))
             .withBindGroupLayout(KAWASE_LAYOUT)
-            .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+            .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL))
             .withDepthStencilState(Optional.empty())
             .withCull(false)
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
@@ -113,16 +120,43 @@ public final class SpellPipelines {
 
     private static final List<RenderPipeline> ALL = List.of(RECTANGLE, IMAGE, TEXT, GLASS, KAWASE_DOWN);
 
+    /**
+     * Our own cache instead of Minecraft's: its fallback cache only sees the vanilla pack and its main cache
+     * is only installed once the first resource reload finishes, so our shaders would be missing until then.
+     */
+    private static PipelineCache cache;
+    /** Pipelines that failed to compile, so the error is logged once instead of every frame. */
+    private static final Set<PipelineCache.Key> failed = new HashSet<>();
+
     private SpellPipelines() {}
 
-    /**
-     * Compiles every pipeline up front so shader errors show up in the log at startup instead of on first draw.
-     * Sources are read straight from the resource manager, because Minecraft's shader cache is only filled
-     * once the first resource reload finishes. After a reload Minecraft drops the cache and recompiles lazily.
-     */
+    /** Returns the pipeline compiled for the subpass of an open render pass, or null if its shaders failed to compile. */
+    public static CompiledRenderPipeline compiled(RenderPipeline pipeline, RenderPassLayout.Subpass subpass) {
+        var key = new PipelineCache.Key(pipeline, subpass);
+        if (failed.contains(key)) return null;
+
+        if (cache == null) cache = new PipelineCache(RenderSystem.getPipelineBuilder(), new ResourceShaderSource());
+        CompiledRenderPipeline compiled = cache.get(key);
+        if (compiled == null) {
+            failed.add(key);
+            SpellRenderer.LOGGER.error("Failed to compile pipeline {}", pipeline.getLocation());
+        }
+        return compiled;
+    }
+
+    /** Compiles every pipeline up front so shader errors show up in the log at startup instead of on first draw. */
     public static void precompileAll() {
-        ShaderSource source = (location, type) -> {
-            Identifier file = type.idConverter().idToFile(location);
+        for (RenderPipeline pipeline : ALL) {
+            compiled(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0));
+        }
+    }
+
+    /** Reads shader sources straight from the resource manager. None of our shaders use includes. */
+    private static final class ResourceShaderSource implements ShaderSource {
+
+        @Override
+        public String getShader(Identifier location, ShaderType type) {
+            Identifier file = new FileToIdConverter("shaders", type.getExtension()).idToFile(location);
             Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(file);
             if (resource.isEmpty()) {
                 SpellRenderer.LOGGER.error("Missing shader {}", file);
@@ -134,13 +168,15 @@ public final class SpellPipelines {
                 SpellRenderer.LOGGER.error("Failed to read shader {}: {}", file, e.toString());
                 return null;
             }
-        };
-
-        for (RenderPipeline pipeline : ALL) {
-            if (!RenderSystem.getDevice().precompilePipeline(pipeline, source).isValid()) {
-                SpellRenderer.LOGGER.error("Failed to compile pipeline {}", pipeline.getLocation());
-            }
         }
+
+        @Override
+        public CachedIncludeSource getInclude(Identifier location) {
+            return null;
+        }
+
+        @Override
+        public void close() {}
     }
 
     private static Identifier id(String path) {

@@ -1,15 +1,16 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
 // Dual Kawase downsample: renders the source level into a level half its size.
 
-in vec2 vUV;
+layout(location = 0) in vec2 vUV;
 
 uniform sampler2D uSource;
 layout(std140) uniform SpellKawase {
     vec2 uTexel; // 1 / source level size
 };
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 void main() {
     vec4 sum = texture(uSource, vUV) * 4.0;

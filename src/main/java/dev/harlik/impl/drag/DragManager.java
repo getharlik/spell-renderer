@@ -4,6 +4,7 @@ import dev.harlik.api.RenderContext;
 import dev.harlik.api.scale.Scale;
 import dev.harlik.api.scissors.Region;
 import dev.harlik.api.scissors.Scissors;
+import com.mojang.blaze3d.platform.Window;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -13,7 +14,8 @@ import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
-import static org.lwjgl.glfw.GLFW.*;
+import static com.mojang.blaze3d.platform.InputConstants.*;
+import static org.lwjgl.sdl.SDLMouse.*;
 
 /**
  * Tracks drag offsets for shapes marked with {@code .draggable(id)}.
@@ -82,14 +84,14 @@ public class DragManager {
 
     /** Handles a mouse button event. Returns true if the event should be consumed. */
     public boolean onPress(int button, int action) {
-        if (button != GLFW_MOUSE_BUTTON_LEFT) return false;
+        if (button != MOUSE_BUTTON_LEFT) return false;
 
-        if (action == GLFW_RELEASE) {
+        if (action == RELEASE) {
             boolean consumed = state != State.IDLE;
             stop();
             return consumed;
         }
-        if (action != GLFW_PRESS) return false;
+        if (action != PRESS) return false;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.mouseHandler.isMouseGrabbed()) return false;
@@ -118,7 +120,7 @@ public class DragManager {
         if (state == State.IDLE) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (glfwGetMouseButton(mc.getWindow().handle(), GLFW_MOUSE_BUTTON_LEFT) != GLFW_PRESS) {
+        if ((SDL_GetMouseState(null, null) & SDL_BUTTON_LMASK) == 0) {
             stop();
             return;
         }
@@ -233,14 +235,14 @@ public class DragManager {
         return Math.max(min, Math.min(max, v));
     }
 
-    // MouseHandler reports window coordinates; shape space is the framebuffer divided by Scale.
+    // MouseHandler only exposes the cursor in GUI-scaled coordinates; shape space is the framebuffer divided by Scale.
     private static float mouseX() {
-        Minecraft mc = Minecraft.getInstance();
-        return (float) (mc.mouseHandler.xpos() / mc.getWindow().getScreenWidth() * Scale.INSTANCE.getViewportWidth());
+        Window window = Minecraft.getInstance().getWindow();
+        return (float) (Minecraft.getInstance().mouseHandler.getScaledXPos(window) / window.getGuiScaledWidth() * Scale.INSTANCE.getViewportWidth());
     }
 
     private static float mouseY() {
-        Minecraft mc = Minecraft.getInstance();
-        return (float) (mc.mouseHandler.ypos() / mc.getWindow().getScreenHeight() * Scale.INSTANCE.getViewportHeight());
+        Window window = Minecraft.getInstance().getWindow();
+        return (float) (Minecraft.getInstance().mouseHandler.getScaledYPos(window) / window.getGuiScaledHeight() * Scale.INSTANCE.getViewportHeight());
     }
 }

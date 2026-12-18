@@ -22,7 +22,7 @@ public class GuiMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderStateWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+            target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderStateWithTooltipAndSubtitles(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     private void spell$markScreenStratum(DeltaTracker deltaTracker, boolean bl, boolean bl2, CallbackInfo ci) {
         // A screen opens a new stratum before drawing anything, so its first one lands at this index
         HudLayer.screenStratum = ((GuiRenderStateAccessor) guiRenderState).spell$getStrata().size();

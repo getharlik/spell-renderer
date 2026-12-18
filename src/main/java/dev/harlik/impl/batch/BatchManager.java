@@ -1,8 +1,8 @@
 package dev.harlik.impl.batch;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import dev.harlik.api.scissors.Region;
 import dev.harlik.impl.buffer.VertexFormat;
 import dev.harlik.impl.gpu.FrameUniforms;
@@ -33,7 +33,7 @@ public class BatchManager {
     @Getter
     private final RenderBatch glass = new RenderBatch(SpellPipelines.GLASS, VertexFormat.GLASS, null)
             .bindings((pass, uniforms) -> {
-                pass.bindTexture(SpellPipelines.BACKGROUND_SAMPLER, BlurPyramid.INSTANCE.getFullView(),
+                pass.setUniform(SpellPipelines.BACKGROUND_SAMPLER, BlurPyramid.INSTANCE.getFullView(),
                         RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true));
                 pass.setUniform(SpellPipelines.GLASS_BLOCK, uniforms.glass());
             });

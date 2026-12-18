@@ -18,9 +18,9 @@ A fast, lightweight 2D renderer for Minecraft, designed for rendering 2D objects
 
 ## Requirements
 
-- Minecraft: `26.2`
+- Minecraft: `26.4`
 - Fabric Loader: `>=0.20.1`
-- Fabric API: `0.161.0+26.2`
+- Fabric API: `0.169.4+26.4`
 - Java: `25`
 
 ## Installation

@@ -1,9 +1,9 @@
 package dev.harlik.impl.gpu;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.CommandEncoder;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.harlik.api.RenderContext;
 import dev.harlik.api.scale.Scale;
@@ -11,9 +11,9 @@ import dev.harlik.api.scissors.Region;
 import java.nio.ByteBuffer;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.Optional;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 
 /**
  * One render of a {@link RenderContext} into Minecraft's main render target.
@@ -65,7 +65,7 @@ public final class SpellFrame implements AutoCloseable {
     /** Opens a pass on the main target. Keeps what is already drawn there and starts with the scissor disabled. */
     public RenderPass beginPass() {
         endPass();
-        pass = encoder.createRenderPass(() -> "spell-renderer " + context, target.getColorTextureView(), Optional.empty());
+        pass = encoder.createRenderPass(() -> "spell-renderer " + context, RenderPassLayouts.COLOR_ONLY, target.getColorTextureView());
         return pass;
     }
 

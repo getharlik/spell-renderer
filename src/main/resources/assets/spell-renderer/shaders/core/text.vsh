@@ -1,17 +1,18 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
 layout(std140) uniform SpellProjection {
     mat4 uProjection;
 };
 
-in vec2 aPos;
-in vec2 aUV;
-in vec4 aColor;
-in float aPxRange;
+layout(location = 0) in vec2 aPos;
+layout(location = 1) in vec2 aUV;
+layout(location = 2) in vec4 aColor;
+layout(location = 3) in float aPxRange;
 
-out vec2 vUV;
-out vec4 vColor;
-out float vPxRange;
+layout(location = 0) out vec2 vUV;
+layout(location = 1) out vec4 vColor;
+layout(location = 2) out float vPxRange;
 
 void main() {
     gl_Position = uProjection * vec4(aPos, 0.0, 1.0);

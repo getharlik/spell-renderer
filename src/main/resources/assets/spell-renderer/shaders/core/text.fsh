@@ -1,12 +1,13 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-in vec2 vUV;
-in vec4 vColor;
-in float vPxRange;
+layout(location = 0) in vec2 vUV;
+layout(location = 1) in vec4 vColor;
+layout(location = 2) in float vPxRange;
 
 uniform sampler2D uAtlas;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 float median(float r, float g, float b) {
     return max(min(r, g), min(max(r, g), b));
