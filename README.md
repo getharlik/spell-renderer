@@ -136,6 +136,17 @@ ClientLifecycleEvents.CLIENT_STARTED.register(client -> { // ONLY THIS EVENT. NO
 
 Every shape also exposes `width()`, `height()` and `bounds()` (a `Region` in screen space; circles are offset by their radius since they are positioned by center).
 
+### Stroke
+
+`rect`, `circle`, `image` and `glass` can have a border with `.stroke(width, color)`. It's drawn inside the edge and follows the corner radius, so the shape keeps its size, bounds and drag area.
+
+```java
+Builder.rect().pos(20, 20).size(160, 100).radius(16).color(Color.DARK_GRAY).stroke(4, Color.ORANGE).submit();
+
+// Outline only: a transparent fill
+Builder.rect().pos(200, 20).size(160, 100).radius(16).color(new Color(0, 0, 0, 0)).stroke(2, Color.WHITE).submit();
+```
+
 ### Glass
 
 ```java

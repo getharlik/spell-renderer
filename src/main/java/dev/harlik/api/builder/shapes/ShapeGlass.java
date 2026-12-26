@@ -11,6 +11,8 @@ public class ShapeGlass extends Shape<ShapeGlass> {
     private float radiusTL, radiusTR, radiusBR, radiusBL;
     private float smoothness;
     private float blur = 12, refraction = 1, chromatic = 0, saturation = 1, highlight = 0;
+    private float strokeWidth;
+    private Color strokeColor = Color.WHITE;
 
     public ShapeGlass(RenderBatch batch) {
         super(batch);
@@ -62,6 +64,11 @@ public class ShapeGlass extends Shape<ShapeGlass> {
         data[offset + 17] = chromatic;
         data[offset + 18] = saturation;
         data[offset + 19] = highlight;
+        data[offset + 20] = strokeColor.getRed() / 255f;
+        data[offset + 21] = strokeColor.getGreen() / 255f;
+        data[offset + 22] = strokeColor.getBlue() / 255f;
+        data[offset + 23] = strokeColor.getAlpha() / 255f * absOpacity;
+        data[offset + 24] = strokeWidth;
     }
 
     /** Sets the top-left position in pixels */
@@ -149,6 +156,13 @@ public class ShapeGlass extends Shape<ShapeGlass> {
     /** Sets the brightness of a thin rim light along the edge. 0 disables it. Default: 0 */
     public ShapeGlass highlight(float strength) {
         this.highlight = strength;
+        return this;
+    }
+
+    /** Draws a border of the given width inside the edge, the shape keeps its size. A width of 0 removes it. */
+    public ShapeGlass stroke(float width, Color color) {
+        this.strokeWidth = width;
+        this.strokeColor = color;
         return this;
     }
 }

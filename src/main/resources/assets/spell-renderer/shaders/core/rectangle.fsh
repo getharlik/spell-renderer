@@ -5,6 +5,8 @@ in vec4 vColor;
 in vec4 vRadius;
 in float vSmooth;
 in vec2 vUV;
+in vec4 vStrokeColor;
+in float vStrokeWidth;
 
 out vec4 fragColor;
 
@@ -20,6 +22,15 @@ float squircleSDF(vec2 p, vec2 halfSize, float r, float s) {
     float outer = pow(pow(qMax.x, n) + pow(qMax.y, n), 1.0 / n);
     float inner = min(max(q.x, q.y), 0.0);
     return outer + inner - ext;
+}
+
+// Inside stroke: blends the stroke color over the fill within vStrokeWidth of the edge.
+vec4 applyStroke(vec4 fill, float dist, float aa) {
+    if (vStrokeWidth <= 0.0) return fill;
+    float t = smoothstep(-aa, aa, dist + vStrokeWidth);
+    float a = mix(fill.a, vStrokeColor.a, t);
+    if (a <= 0.0) return vec4(fill.rgb, 0.0);
+    return vec4(mix(fill.rgb * fill.a, vStrokeColor.rgb * vStrokeColor.a, t) / a, a);
 }
 
 void main() {
@@ -38,5 +49,6 @@ void main() {
     float alpha = 1.0 - smoothstep(-aa, aa, dist);
     if (alpha <= 0.0) discard;
 
-    fragColor = vec4(vColor.rgb, vColor.a * alpha);
+    vec4 color = applyStroke(vColor, dist, aa);
+    fragColor = vec4(color.rgb, color.a * alpha);
 }

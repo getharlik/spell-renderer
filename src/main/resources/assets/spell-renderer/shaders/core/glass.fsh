@@ -10,6 +10,8 @@ in vec2 vUV;
 in vec4 vGlass; // blur, refraction, chromatic, saturation
 in float vHighlight;
 in vec2 vScreenUV;
+in vec4 vStrokeColor;
+in float vStrokeWidth;
 
 uniform sampler2D uBackground; // mipmapped Kawase pyramid, level 0 is the sharp background
 
@@ -53,6 +55,15 @@ vec3 sampleBlur(vec2 uv, float blurPx) {
     sum += textureLod(uBackground, uv + vec2(h.x, -h.y), lod).rgb * 2.0;
     sum += textureLod(uBackground, uv + vec2(-h.x, -h.y), lod).rgb * 2.0;
     return sum / 12.0;
+}
+
+// Inside stroke: blends the stroke color over the fill within vStrokeWidth of the edge.
+vec4 applyStroke(vec4 fill, float dist, float aa) {
+    if (vStrokeWidth <= 0.0) return fill;
+    float t = smoothstep(-aa, aa, dist + vStrokeWidth);
+    float a = mix(fill.a, vStrokeColor.a, t);
+    if (a <= 0.0) return vec4(fill.rgb, 0.0);
+    return vec4(mix(fill.rgb * fill.a, vStrokeColor.rgb * vStrokeColor.a, t) / a, a);
 }
 
 void main() {
@@ -109,5 +120,6 @@ void main() {
     }
 
     float alpha = 1.0 - smoothstep(-aa, aa, dist);
-    fragColor = vec4(color, alpha * vColor.a);
+    vec4 stroked = applyStroke(vec4(color, vColor.a), dist, aa);
+    fragColor = vec4(stroked.rgb, stroked.a * alpha);
 }

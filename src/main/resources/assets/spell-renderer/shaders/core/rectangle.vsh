@@ -10,12 +10,16 @@ in vec4 aColor;
 in vec4 aRadius;
 in float aSmooth;
 in vec2 aUV;
+in vec4 aStrokeColor;
+in float aStrokeWidth;
 
 out vec2 vSize;
 out vec4 vColor;
 out vec4 vRadius;
 out float vSmooth;
 out vec2 vUV;
+out vec4 vStrokeColor;
+out float vStrokeWidth;
 
 void main() {
     gl_Position = uProjection * vec4(aPos, 0.0, 1.0);
@@ -24,4 +28,6 @@ void main() {
     vRadius = aRadius;
     vSmooth = aSmooth;
     vUV = aUV;
+    vStrokeColor = aStrokeColor;
+    vStrokeWidth = aStrokeWidth;
 }
