@@ -13,6 +13,8 @@ public class ShapeImage extends Shape<ShapeImage> {
     private Color color = Color.WHITE;
     private float radiusTL, radiusTR, radiusBR, radiusBL;
     private float smoothness;
+    private float strokeWidth;
+    private Color strokeColor = Color.WHITE;
 
     public ShapeImage(RenderBatch batch, Identifier texture) {
         super(batch);
@@ -60,6 +62,11 @@ public class ShapeImage extends Shape<ShapeImage> {
         data[offset + 12] = smoothness;
         data[offset + 13] = u;
         data[offset + 14] = v;
+        data[offset + 15] = strokeColor.getRed() / 255f;
+        data[offset + 16] = strokeColor.getGreen() / 255f;
+        data[offset + 17] = strokeColor.getBlue() / 255f;
+        data[offset + 18] = strokeColor.getAlpha() / 255f * absOpacity;
+        data[offset + 19] = strokeWidth;
     }
 
     /** Sets the top-left position in pixels */
@@ -117,6 +124,13 @@ public class ShapeImage extends Shape<ShapeImage> {
         this.radiusTR = radiusTR;
         this.radiusBR = radiusBR;
         this.radiusBL = radiusBL;
+        return this;
+    }
+
+    /** Draws a border of the given width inside the edge, the shape keeps its size. A width of 0 removes it. */
+    public ShapeImage stroke(float width, Color color) {
+        this.strokeWidth = width;
+        this.strokeColor = color;
         return this;
     }
 }

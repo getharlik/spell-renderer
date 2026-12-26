@@ -42,6 +42,8 @@ public record VertexFormat(LinkedHashMap<String, Integer> attributes) {
                 put("aRadius", 4);
                 put("aSmooth", 1);
                 put("aUV", 2);
+                put("aStrokeColor", 4);
+                put("aStrokeWidth", 1);
             }}
     );
 
@@ -55,6 +57,8 @@ public record VertexFormat(LinkedHashMap<String, Integer> attributes) {
                 put("aUV", 2);
                 put("aGlass", 4);
                 put("aHighlight", 1);
+                put("aStrokeColor", 4);
+                put("aStrokeWidth", 1);
             }}
     );
 
